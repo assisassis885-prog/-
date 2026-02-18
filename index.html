@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arduino Sensor Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #f0f2f5; font-family: 'Inter', sans-serif; }
+        .chat-container { height: calc(100vh - 160px); }
+        .markdown-content pre {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            margin: 0.5rem 0;
+            font-family: 'Consolas', monospace;
+        }
+        .markdown-content code {
+            background: #e5e7eb;
+            padding: 0.2rem 0.4rem;
+            border-radius: 0.25rem;
+            font-family: 'Consolas', monospace;
+        }
+        .user-msg { background-color: #007bff; color: white; border-radius: 18px 18px 0 18px; }
+        .bot-msg { background-color: white; color: #1f2937; border-radius: 18px 18px 18px 0; border: 1px solid #e5e7eb; }
+        .dot-flashing {
+            position: relative;
+            width: 10px;
+            height: 10px;
+            border-radius: 5px;
+            background-color: #007bff;
+            color: #007bff;
+            animation: dot-flashing 1s infinite linear alternate;
+            animation-delay: .5s;
+        }
+        .dot-flashing::before, .dot-flashing::after {
+            content: '';
+            display: inline-block;
+            position: absolute;
+            top: 0;
+        }
+        .dot-flashing::before {
+            left: -15px;
+            width: 10px;
+            height: 10px;
+            border-radius: 5px;
+            background-color: #007bff;
+            color: #007bff;
+            animation: dot-flashing 1s infinite alternate;
+            animation-delay: 0s;
+        }
+        .dot-flashing::after {
+            left: 15px;
+            width: 10px;
+            height: 10px;
+            border-radius: 5px;
+            background-color: #007bff;
+            color: #007bff;
+            animation: dot-flashing 1s infinite alternate;
+            animation-delay: 1s;
+        }
+        @keyframes dot-flashing {
+            0% { background-color: #007bff; }
+            50%, 100% { background-color: #ebe6ff; }
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-blue-700 text-white p-4 shadow-md">
+        <div class="container mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <i class="fas fa-microchip text-2xl"></i>
+                <h1 class="text-xl font-bold">Arduino Sensor AI Bot</h1>
+            </div>
+            <div class="text-sm bg-blue-800 px-3 py-1 rounded-full">
+                Gemini 2.5 Flash
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Chat Area -->
+    <main class="flex-grow container mx-auto p-4 max-w-4xl">
+        <div id="chat-box" class="chat-container overflow-y-auto space-y-4 p-4 scroll-smooth">
+            <!-- Initial Message -->
+            <div class="flex justify-start">
+                <div class="bot-msg p-4 max-w-[85%] shadow-sm">
+                    <p class="font-bold mb-1">🤖 สวัสดีครับ! ผมคือผู้ช่วย Arduino</p>
+                    <p>คุณต้องการทราบวิธีการใช้งาน Sensor ตัวไหน หรือมีปัญหาเรื่องโค้ดส่วนใด สอบถามได้เลยครับ</p>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <button onclick="quickAsk('สอนใช้ Ultrasonic Sensor HC-SR04')" class="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2 py-1 rounded">Ultrasonic HC-SR04</button>
+                        <button onclick="quickAsk('ขอโค้ดอ่านค่า DHT11 (Temp/Humid)')" class="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2 py-1 rounded">DHT11</button>
+                        <button onclick="quickAsk('วิธีต่อใช้งาน LDR วัดแสง')" class="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2 py-1 rounded">LDR (Light Sensor)</button>
+                        <button onclick="quickAsk('คุม Servo ด้วย Arduino')" class="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2 py-1 rounded">Servo Motor</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Input Area -->
+    <footer class="bg-white border-t p-4 sticky bottom-0">
+        <div class="container mx-auto max-w-4xl">
+            <form id="chat-form" class="flex gap-2">
+                <input type="text" id="user-input" 
+                    placeholder="พิมพ์คำถามที่นี่ เช่น 'สอนอ่านค่าความชื้นในดิน'..." 
+                    class="flex-grow border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <button type="submit" id="send-btn" 
+                    class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2">
+                    <span>ส่ง</span>
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </form>
+            <p class="text-[10px] text-gray-400 mt-2 text-center">ขับเคลื่อนด้วย Google Gemini AI - โค้ดที่สร้างควรตรวจสอบความถูกต้องก่อนใช้งานจริง</p>
+        </div>
+    </footer>
+
+    <script type="module">
+        const apiKey = ""; // API Key is provided by the environment
+        const chatBox = document.getElementById('chat-box');
+        const chatForm = document.getElementById('chat-form');
+        const userInput = document.getElementById('user-input');
+
+        const systemPrompt = `You are a professional Arduino Electronics Expert. 
+        Your goal is to help users with Arduino coding, sensor wiring, and troubleshooting.
+        1. Always provide clean, well-commented C++ code for Arduino.
+        2. Explain the wiring/connection clearly (VCC, GND, Signal pins).
+        3. Use Thai language for explanations as the user is Thai.
+        4. If a library is needed, specify its name.
+        5. Format code blocks using markdown \`\`\`cpp ... \`\`\`.
+        6. Be concise but helpful.`;
+
+        async function generateResponse(prompt) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+
+            let retries = 5;
+            let delay = 1000;
+
+            while (retries > 0) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) throw new Error('API Error');
+
+                    const data = await response.json();
+                    return data.candidates?.[0]?.content?.parts?.[0]?.text || "ขออภัยครับ ผมไม่สามารถประมวลผลคำตอบได้ในขณะนี้";
+                } catch (error) {
+                    retries--;
+                    if (retries === 0) return "ขออภัยครับ เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาลองใหม่ภายหลัง";
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        function appendMessage(role, text) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `flex ${role === 'user' ? 'justify-end' : 'justify-start'}`;
+            
+            const innerDiv = document.createElement('div');
+            innerDiv.className = `${role === 'user' ? 'user-msg' : 'bot-msg'} p-4 max-w-[85%] shadow-sm markdown-content`;
+            
+            // Basic markdown-like formatting for code and bold
+            let formattedText = text
+                .replace(/```cpp([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
+                .replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\n/g, '<br>');
+            
+            innerDiv.innerHTML = formattedText;
+            msgDiv.appendChild(innerDiv);
+            chatBox.appendChild(msgDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function showLoading() {
+            const loadDiv = document.createElement('div');
+            loadDiv.id = 'loading-indicator';
+            loadDiv.className = 'flex justify-start';
+            loadDiv.innerHTML = `
+                <div class="bot-msg p-6 shadow-sm flex items-center">
+                    <div class="dot-flashing"></div>
+                </div>
+            `;
+            chatBox.appendChild(loadDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function hideLoading() {
+            const loadDiv = document.getElementById('loading-indicator');
+            if (loadDiv) loadDiv.remove();
+        }
+
+        chatForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const text = userInput.value.trim();
+            if (!text) return;
+
+            userInput.value = '';
+            appendMessage('user', text);
+            
+            showLoading();
+            const response = await generateResponse(text);
+            hideLoading();
+            
+            appendMessage('bot', response);
+        };
+
+        window.quickAsk = (q) => {
+            userInput.value = q;
+            chatForm.dispatchEvent(new Event('submit'));
+        };
+    </script>
+</body>
+</html>
